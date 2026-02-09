@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Beautiful Calculator</title>
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background: linear-gradient(135deg, #0f172a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+        }
+        .calc-btn { @apply p-4 rounded-xl font-bold text-lg transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg; }
+        .btn-digit { @apply bg-slate-800 hover:bg-slate-700 text-white; }
+        .btn-op { @apply bg-indigo-600 hover:bg-indigo-500 text-white; }
+        .btn-eq { @apply bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xl; }
+        .btn-clear { @apply bg-red-600 hover:bg-red-500 text-white; }
+        .display { 
+            @apply text-white text-right font-mono bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl border-2 border-indigo-500/30;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Calculator -->
+            <div class="lg:col-span-3 bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 rounded-3xl p-8 shadow-2xl">
+                <h1 class="text-3xl font-bold text-white mb-8 text-center">Calculator</h1>
+                
+                <!-- Display -->
+                <div class="mb-8">
+                    <div class="display" id="display">0</div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="grid grid-cols-4 gap-3 mb-4">
+                    <!-- Row 1 -->
+                    <button onclick="calc.clear()" class="calc-btn btn-clear col-span-2">Clear</button>
+                    <button onclick="calc.toggleSign()" class="calc-btn btn-op">+/−</button>
+                    <button onclick="calc.handleOp('/')" class="calc-btn btn-op">÷</button>
+
+                    <!-- Row 2 -->
+                    <button onclick="calc.appendDigit('7')" class="calc-btn btn-digit">7</button>
+                    <button onclick="calc.appendDigit('8')" class="calc-btn btn-digit">8</button>
+                    <button onclick="calc.appendDigit('9')" class="calc-btn btn-digit">9</button>
+                    <button onclick="calc.handleOp('*')" class="calc-btn btn-op">×</button>
+
+                    <!-- Row 3 -->
+                    <button onclick="calc.appendDigit('4')" class="calc-btn btn-digit">4</button>
+                    <button onclick="calc.appendDigit('5')" class="calc-btn btn-digit">5</button>
+                    <button onclick="calc.appendDigit('6')" class="calc-btn btn-digit">6</button>
+                    <button onclick="calc.handleOp('-')" class="calc-btn btn-op">−</button>
+
+                    <!-- Row 4 -->
+                    <button onclick="calc.appendDigit('1')" class="calc-btn btn-digit">1</button>
+                    <button onclick="calc.appendDigit('2')" class="calc-btn btn-digit">2</button>
+                    <button onclick="calc.appendDigit('3')" class="calc-btn btn-digit">3</button>
+                    <button onclick="calc.handleOp('+')" class="calc-btn btn-op">+</button>
+
+                    <!-- Row 5 -->
+                    <button onclick="calc.appendDigit('0')" class="calc-btn btn-digit col-span-2">0</button>
+                    <button onclick="calc.appendDecimal()" class="calc-btn btn-digit">.</button>
+                    <button onclick="calc.equals()" class="calc-btn btn-eq">=</button>
+
+                    <!-- Row 6 (Advanced) -->
+                    <button onclick="calc.appendPi()" class="calc-btn btn-op text-sm">π</button>
+                    <button onclick="calc.sqrt()" class="calc-btn btn-op text-sm">√</button>
+                    <button onclick="calc.percent()" class="calc-btn btn-op text-sm">%</button>
+                    <button onclick="calc.backspace()" class="calc-btn btn-op text-sm">⌫</button>
+                </div>
+            </div>
+
+            <!-- History Panel -->
+            <div class="lg:col-span-1 bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 rounded-3xl p-6 shadow-2xl h-fit">
+                <h3 class="text-slate-200 font-bold text-sm mb-4 uppercase tracking-widest">History</h3>
+                <div id="history" class="space-y-2 max-h-96 overflow-y-auto">
+                    <p class="text-slate-500 text-xs text-center">No history</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const calc = {
+            display: document.getElementById('display'),
+            historyEl: document.getElementById('history'),
+            current: '0',
+            previous: '',
+            operation: null,
+            history: [],
+            shouldResetDisplay: false,
+
+            updateDisplay() {
+                this.display.textContent = this.current === '' ? '0' : this.current;
+            },
+
+            appendDigit(digit) {
+                if (this.shouldResetDisplay) {
+                    this.current = digit;
+                    this.shouldResetDisplay = false;
+                } else {
+                    this.current = this.current === '0' ? digit : this.current + digit;
+                }
+                this.updateDisplay();
+            },
+
+            appendDecimal() {
+                if (this.shouldResetDisplay) {
+                    this.current = '0.';
+                    this.shouldResetDisplay = false;
+                } else if (!this.current.includes('.')) {
+                    this.current += '.';
+                }
+                this.updateDisplay();
+            },
+
+            handleOp(op) {
+                if (this.operation && !this.shouldResetDisplay) {
+                    this.equals();
+                }
+                this.previous = this.current;
+                this.operation = op;
+                this.shouldResetDisplay = true;
+            },
+
+            equals() {
+                if (!this.operation || this.shouldResetDisplay) return;
+                
+                const prev = parseFloat(this.previous);
+                const curr = parseFloat(this.current);
+                let result = 0;
+
+                switch (this.operation) {
+                    case '+': result = prev + curr; break;
+                    case '-': result = prev - curr; break;
+                    case '*': result = prev * curr; break;
+                    case '/': result = curr === 0 ? NaN : prev / curr; break;
+                }
+
+                const expr = `${prev} ${this.operation} ${curr}`;
+                this.current = isNaN(result) ? 'Error' : Math.round(result * 100000000) / 100000000;
+                this.previous = '';
+                this.operation = null;
+                this.shouldResetDisplay = true;
+                this.addHistory(expr, this.current);
+                this.updateDisplay();
+            },
+
+            clear() {
+                this.current = '0';
+                this.previous = '';
+                this.operation = null;
+                this.shouldResetDisplay = false;
+                this.updateDisplay();
+            },
+
+            toggleSign() {
+                this.current = (parseFloat(this.current) * -1).toString();
+                this.updateDisplay();
+            },
+
+            backspace() {
+                if (this.current.length > 1) {
+                    this.current = this.current.slice(0, -1);
+                } else {
+                    this.current = '0';
+                }
+                this.updateDisplay();
+            },
+
+            appendPi() {
+                this.current = Math.PI.toFixed(10);
+                this.shouldResetDisplay = true;
+                this.updateDisplay();
+            },
+
+            sqrt() {
+                const result = Math.sqrt(parseFloat(this.current));
+                this.current = isNaN(result) ? 'Error' : result.toString();
+                this.shouldResetDisplay = true;
+                this.updateDisplay();
+            },
+
+            percent() {
+                this.current = (parseFloat(this.current) / 100).toString();
+                this.shouldResetDisplay = true;
+                this.updateDisplay();
+            },
+
+            addHistory(expr, result) {
+                this.history.unshift(`${expr} = ${result}`);
+                if (this.history.length > 10) this.history.pop();
+                this.renderHistory();
+            },
+
+            renderHistory() {
+                if (this.history.length === 0) {
+                    this.historyEl.innerHTML = '<p class="text-slate-500 text-xs text-center">No history</p>';
+                } else {
+                    this.historyEl.innerHTML = this.history.map((item, i) => 
+                        `<div class="text-slate-300 text-xs p-2 bg-slate-800 rounded cursor-pointer hover:bg-slate-700 transition" onclick="calc.restoreFromHistory('${item.split(' = ')[1]}')">${item}</div>`
+                    ).join('');
+                }
+            },
+
+            restoreFromHistory(value) {
+                this.current = value;
+                this.shouldResetDisplay = true;
+                this.updateDisplay();
+            }
+        };
+
+        calc.updateDisplay();
+    </script>
+</body>
+</html>
